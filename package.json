@@ -1,0 +1,9 @@
+{
+  "name": " medical-diagnosis-blackboard",
+  "version": "1.0.0",
+  "description": "SENG 315 Homework III, Group 4 - Medical Diagnosis Support System using the Blackboard Pattern",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
