@@ -9,7 +9,9 @@ Educational project only. It does not give real medical advice.
 |---|---|---|
 | Blackboard | P1 | `src/blackboard/` |
 | Expert modules (knowledge sources) | P2 | `src/experts/` |
-| Controller, UI, deployment | P3 | `src/controller/`, `src/ui/` |
+| Controller, UI, deployment | P3 | `src/controller/`, `src/ui/`, `src/main.js`, `index.html`, `styles.css`, `.github/workflows/` |
+| Symptom list and value ranges | Shared | `src/shared/schema.js` |
+| Tests | Everyone tests their own part | `tests/` |
 
 Plain JavaScript (ES modules), no backend.
 
