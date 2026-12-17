@@ -163,7 +163,7 @@ function checkGroup(errors, name, group, limits){
     checkNumber(errors, key, group[key], range, false);
   }
   const unknown = Object.keys(group).filter((key) => !(key in limits));
-  if (unknown.lenght > 0) errors.puch(`unknown ${name} field: ${unknown.join(', ')}`);
+  if (unknown.length > 0) errors.push(`unknown ${name} field: ${unknown.join(', ')}`);
 }
 
 
