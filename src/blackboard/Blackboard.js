@@ -19,6 +19,8 @@ export class Blackboard {
   #status = STATUS.EMPTY;
   #version = 0; // goes up after every change
   #nextId = 1;
+  #history = [];
+  #listeners = new Set();
   #now;
 
   //@param {{now?: () => string }} [options] clock, replacable in tests
@@ -33,7 +35,8 @@ export class Blackboard {
     this.#clear();
     this.#patient = patient;
     this.#status = STATUS.IN_PROGRESS;
-    this.#changed();
+    this.#record('patient-set', 'User', 'Patient information stored');
+    this.#notify('patient-set', {patient});
     return patient;
   }
 
@@ -53,7 +56,8 @@ export class Blackboard {
 
   const finding = new Finding(data, {id : `F${this.#nextId++}`, createdAt: this.#now()});
   this.#findings.push(finding);
-  this.#changed();
+  this.#record('finding-added', finding.source, `${finding.type}: ${finding.label}`);
+  this.#notify('finding-added', {finding});
   return finding;
   }
 
@@ -62,7 +66,7 @@ export class Blackboard {
    * @param {object} result
    * @param {string} result.summary //e.g. possible heart attack
    * @param {number} result.confidence //[0,1]
-   * @param {string[]} [result.supportingFindingsId]
+   * @param {string[]} [result.supportingFindingIds]
    */
   complete(result) {
     this.#requireStatus(STATUS.IN_PROGRESS, 'complete the diagnosis');
@@ -72,7 +76,7 @@ export class Blackboard {
     if (typeof result?.confidence !== 'number' || result.confidence < 0 || result.confidence > 1) {
       errors.push('confidence must be a number between 0 and 1');
     }
-    const ids = result?.supportingFindingsIds ?? [];
+    const ids = result?.supportingFindingIds ?? [];
     const unknown = ids.filter((id) => !this.getFinding(id));
     if (unknown.length > 0 ) errors.push(`unknown supporting findings: ${unknown.join(', ')}`);
     if (errors.length > 0) throw new ValidationError('Invalid conclusion', errors);
@@ -80,18 +84,19 @@ export class Blackboard {
     this.#conclusion = Object.freeze({
       summary: result.summary.trim(),
       confidence: result.confidence,
-      supportingFindingsIds: Object.freeze([...ids]),
+      supportingFindingIds: Object.freeze([...ids]),
       completedAt: this.#now(),
     });
     this.#status = STATUS.COMPLETE;
-    this.#changed();
+    this.#record('completed', 'Controller', `Conclusion: ${this.#conclusion.summary}`);
+    this.#notify('completed', {conclusion: this.#conclusion});
     return this.#conclusion;
   }
 
   //Emptying blackboard for a new patient
   reset(){
     this.#clear();
-    this.#changed();
+    this.#notify('reset', {});
   }
 
   //  -----------  reading  -------------
@@ -120,6 +125,35 @@ export class Blackboard {
     return this.getFindings({ type: 'hypothesis'}).sort((a,b) => b.confidence - a.confidence);
   }
 
+  //who wrote what, in order
+  getHistory() {
+    return this.#history.map((entry) => ({...entry}));
+  }
+
+  // a plain copy of everything
+  snapshot() {
+    return {
+      status: this.#status,
+      version: this.#version,
+      patient: this.#patient,
+      findings: [...this.#findings],
+      conclusion: this.#conclusion,
+      history: this.getHistory()
+    };
+  }
+
+  //  -------------  change notifications  ------------
+  /**
+   * Calls `listener(event)` after every change.
+   * event = {type, version, data}, type is one of:
+   * 'patient-set', 'finding-added', 'completed', 'reset'
+   * @returns {() => void} call it to unsubscribe
+   */
+  subscribe(listener) {
+    if (typeof listener !== 'function') throw new BlackboardError('Listener must be a function');
+    this.#listeners.add(listener);
+    return ()=> this.#listeners.delete(listener);
+  }
   //  -------------  internals  ----------------
   #clear() {
     this.#patient = null;
@@ -127,6 +161,7 @@ export class Blackboard {
     this.#conclusion = null;
     this.#status = STATUS.EMPTY;
     this.#nextId = 1;
+    this.#history = []
   }
 
   #requireStatus(expected, action) {
@@ -138,7 +173,20 @@ export class Blackboard {
     }
   }
 
-  #changed() {
+  #record(type, source, message) {
+    this.#history.push(Object.freeze({
+      seq: this.#history.length + 1, type, source, message, at: this.#now()}));
+  }
+
+  #notify(type, data){
     this.#version++;
+    const event = Object.freeze({ type, version: this.#version, data});
+    for (const listener of this.#listeners){
+      try {
+        listener(event);
+      } catch (error) {// one faulty listener must not stop the others or corrupt the blackboard
+        console.error('Blackboard listener failed:', error);
+      }
+    }
   }
 }
