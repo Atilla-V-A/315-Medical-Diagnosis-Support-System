@@ -1,5 +1,6 @@
 import {Patient} from '../models/Patient.js';
 import { Finding } from '../models/Finding.js';
+import { Hypothesis } from '../models/Hypothesis.js';
 import { BlackboardError, ValidationError } from '../errors.js';
 
 // staus of the current diagnosis session
@@ -10,15 +11,15 @@ export const STATUS = Object.freeze({
 });
 
 // The shared data space of the blackboard pattern
-//Expert modules never call eachother, they only read the patient and existing findings 
+// Expert modules never call eachother, they only read the patient and existing findings and hypotheses, and write their own findings and hypothesis
 // and write their own findings
 export class Blackboard {
   #patient = null;
   #findings = [];
+  #hypotheses = [];
   #conclusion = null;
   #status = STATUS.EMPTY;
-  #version = 0; // goes up after every change
-  #nextId = 1;
+  #version = 0; // goes up after every real change and never goes down
   #history = [];
   #listeners = new Set();
   #now;
@@ -35,33 +36,55 @@ export class Blackboard {
     this.#clear();
     this.#patient = patient;
     this.#status = STATUS.IN_PROGRESS;
-    this.#record('patient-set', 'User', 'Patient information stored');
-    this.#notify('patient-set', {patient});
+    this.#record('patient', 'User', 'Patient information stored');
+    this.#notify('patient', patient);
     return patient;
   }
 
   // To add an expert's finding. 
-  // Returns the stored finding, or null when the same expert already wrote the same finding (no new information)
+  // Returns the stored finding, or null when a finding with the same id is already on the board
   addFinding(data) {
     this.#requireStatus(STATUS.IN_PROGRESS, 'add a finding');
+    const finding = new Finding(data, { createdAt: this.#now() });
+    if (this.hasFinding(finding.id)) return null;
 
-    const errors = Finding.validate(data);
-    const unknown = (data?.basedOn ?? []).filter((id) => !this.getFinding(id));
-    if (unknown.length > 0) errors.push(`basedOn refers to unknown findings: ${unknown.join(', ')}`);
-    if (errors.length > 0) throw new ValidationError('Invalid finding', errors);
-
-    const duplicate = this.#findings.some((f) => f.source === data.source.trim() &&
-  f.type === data.type && f.label === data.label.trim());
-  if (duplicate) return null;
-
-  const finding = new Finding(data, {id : `F${this.#nextId++}`, createdAt: this.#now()});
-  this.#findings.push(finding);
-  this.#record('finding-added', finding.source, `${finding.type}: ${finding.label}`);
-  this.#notify('finding-added', {finding});
-  return finding;
+    this.#findings.push(finding);
+    this.#record('finding', finding.source, `Finding ${finding.id}: ${finding.detail}`);
+    this.#notify('finding', finding);
+    return finding;
   }
 
-  //Stores the final combined result and closes the session
+
+//Adds an expert's opinion about the diagnosis. If the same expert already has a
+//hypothesis for that diagnosis, it is replaced, so anexpert can raise or lower
+//its confidence when new findings appear. Returns null if nothing changed
+  addHypothesis(data) {
+    this.#requireStatus(STATUS.IN_PROGRESS,'add a hypothesis');
+    const hypothesis = new Hypothesis(data, { updatedAt: this.#now() }); //throws ValidationError
+    const index = this.#hypotheses.findIndex((h) => 
+    h.source === hypothesis.source && h.diagnosis === hypothesis.diagnosis);
+    const previous = index >= 0 ? this.#hypotheses[index]: null;
+
+    if (previous && previous.confidence === hypothesis.confidence && previous.reason ===hypothesis.reason) {
+      return null;
+    }
+
+    if (previous) {
+      this.#hypotheses[index] = hypothesis;
+      this.#record('hypothesis', hypothesis.source, 
+        `${hypothesis.diagnosis} updated from ${previous.confidence} to ${hypothesis.confidence}: ${hypothesis.reason}`
+      );
+    } else {
+      this.#hypotheses.push(hypothesis);
+      this.#record('hypothesis', hypothesis.source, 
+        `${hypothesis.diagnosis} ${hypothesis.confidence}: ${hypothesis.reason}`
+      );
+    }
+    this.#notify('hypothesis', hypothesis);
+    return hypothesis;
+  }
+
+    //Stores the final combined result and closes the session
   /**
    * @param {object} result
    * @param {string} result.summary //e.g. possible heart attack
@@ -77,7 +100,7 @@ export class Blackboard {
       errors.push('confidence must be a number between 0 and 1');
     }
     const ids = result?.supportingFindingIds ?? [];
-    const unknown = ids.filter((id) => !this.getFinding(id));
+    const unknown = ids.filter((id) => !this.hasFinding(id));
     if (unknown.length > 0 ) errors.push(`unknown supporting findings: ${unknown.join(', ')}`);
     if (errors.length > 0) throw new ValidationError('Invalid conclusion', errors);
 
@@ -89,14 +112,14 @@ export class Blackboard {
     });
     this.#status = STATUS.COMPLETE;
     this.#record('completed', 'Controller', `Conclusion: ${this.#conclusion.summary}`);
-    this.#notify('completed', {conclusion: this.#conclusion});
+    this.#notify('completed', this.#conclusion);
     return this.#conclusion;
   }
 
   //Emptying blackboard for a new patient
   reset(){
     this.#clear();
-    this.#notify('reset', {});
+    this.#notify('reset', null);
   }
 
   //  -----------  reading  -------------
@@ -105,24 +128,33 @@ export class Blackboard {
   getVersion() {return this.#version;}
   getConclusion() { return this.#conclusion;}
 
-  /**@param {{source?: string, type?: string}} [filter] */
-  getFindings({source, type} = {}) {
+
+  /**@param {{source?: string}} [filter] */
+  getFindings({source} = {}) {
     return this.#findings.filter((f) => 
-    (source === undefined || f.source === source ) && (type === undefined || f.type === type));
+    (source === undefined || f.source === source ));
+  }
+
+   hasFinding(id) {
+    return this.#findings.some((f) => f.id === id);
   }
 
   getFinding(id){
     return this.#findings.find((f) => f.id === id) ?? null;
   }
 
-  //True if the given expert has already written at least one finding
+  //True if the given expert has already written at least one finding or hypothesis
   hasContribution(source) {
-    return this.#findings.some((f) => f.source === source);
+    return this.#findings.some((f) => f.source === source) || 
+    this.#hypotheses.some((h) => h.source === source);
   }
 
   //Hypothesis, most confident first
-  getHypotheses() {
-    return this.getFindings({ type: 'hypothesis'}).sort((a,b) => b.confidence - a.confidence);
+  /**@param {{ source?: string, diagnosis?: string}} [filter] */
+  getHypotheses({source, diagnosis} = {}) {
+    return this.#hypotheses.filter((h) => (source === undefined || h.source === source) &&
+            (diagnosis === undefined || h.diagnosis === diagnosis))
+            .sort((a,b) => b.confidence - a.confidence);
   }
 
   //who wrote what, in order
@@ -137,6 +169,7 @@ export class Blackboard {
       version: this.#version,
       patient: this.#patient,
       findings: [...this.#findings],
+      hypotheses: this.getHypotheses(),
       conclusion: this.#conclusion,
       history: this.getHistory()
     };
@@ -146,7 +179,7 @@ export class Blackboard {
   /**
    * Calls `listener(event)` after every change.
    * event = {type, version, data}, type is one of:
-   * 'patient-set', 'finding-added', 'completed', 'reset'
+   * 'patient', 'finding', 'hypothesis', 'completed', 'reset'
    * @returns {() => void} call it to unsubscribe
    */
   subscribe(listener) {
@@ -158,10 +191,10 @@ export class Blackboard {
   #clear() {
     this.#patient = null;
     this.#findings = [];
+    this.#hypotheses = [];
     this.#conclusion = null;
     this.#status = STATUS.EMPTY;
-    this.#nextId = 1;
-    this.#history = []
+    this.#history = [];
   }
 
   #requireStatus(expected, action) {
