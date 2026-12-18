@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Patient, calculateBmi} from '../src/models/Patient.js';
 import { Finding } from '../src/models/Finding.js';
 import { ValidationError } from '../src/errors.js';
+import { Hypothesis } from '../src/models/Hypothesis.js';
 
 const VALID_PATIENT = {
   age: 58,
@@ -91,24 +92,49 @@ describe('Patient model', () => {
 });
 
 describe('Finding model', () => {
-  const META ={id: 'F1', createdAt: 't1'};
+  const META ={createdAt: 't1'};
 
-  test('stores a valid finding with the id and time from the blackboard', () => {
+  test('stores a valid finding with  time from the blackboard', () => {
     const finding = new Finding(
-      {source: ' LabExpert ', type: 'observation', label: 'Elevated troponin', confidence: 0.9}, META);
-      assert.equal(finding.id, 'F1');
-      assert.equal(finding.source, 'LabExpert');
-      assert.equal(finding.details, '');
-      assert.deepEqual([...finding.basedOn], []);
+      {id: 'elevated-troponin', source: ' Lab Analysis ', detail: 'Troponin is 80 ng/L'}, META);
+      assert.equal(finding.id, 'elevated-troponin');
+      assert.equal(finding.source, 'Lab Analysis');
+      assert.equal(finding.createdAt, 't1');
     });    
 
-  test('rejects missing field, unknown types and invalid confidence', ()=>{    
-    const problems = problemsOf(() => new Finding({source:'', type: 'guess', label:'', confidence: 1.5}, META));  
-    assert.equal(problems.length, 4);
+  test('rejects missing fields and unknown ids', ()=>{    
+    const problems = problemsOf(() => new Finding({id: 'high-troponin', source: '', detail: ''}, META));  
+    assert.equal(problems.length, 3);
+  });
+
+
+  test('cannot be changed after it is created', () => {
+    const finding = new Finding({id: 'high-fever', source: 'Infection', detail: '39.5 °C'}, META);
+    assert.throws(() => {finding.detail = 'normal';}, TypeError);
+  });
+});
+
+describe('Hypothesis model', ()=> {
+
+  const META = {updatedAt: 't1'};
+
+  test('stores a valid hypothesis', () => {
+    const hypothesis = new Hypothesis(
+      {diagnosis: 'heart-attack', confidence: 0.8, source: 'Cardiology', reason: 'Chest pain with high troponin'}, META);
+      assert.equal(hypothesis.diagnosis, 'heart-attack');
+      assert.equal(hypothesis.confidence, 0.8);
+      assert.equal(hypothesis.updatedAt, 't1');
+  });
+
+  test('rejects unknown diagnoses, invalid confidence and missing fields', () => {
+    const problems = problemsOf(() => new Hypothesis(
+      {diagnosis: 'flu', confidence: 1.5, source: '', reason: ''}, META));
+      assert.equal(problems.length, 4);
   });
 
   test('cannot be changed after it is created', () => {
-    const finding = new Finding({source: 'LabExpert', type:'observation', label:'x', confidence: 1}, META);
-    assert.throws(() => {finding.confidence = 0}, TypeError);
+    const hypothesis = new Hypothesis(
+      {diagnosis: 'migraine', confidence: 0.4, source: 'Neurology', reason: 'Headache'}, META);
+    assert.throws(() => {hypothesis.confidence = 1;}, TypeError);
   });
 });
