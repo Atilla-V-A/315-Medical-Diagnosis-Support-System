@@ -3,66 +3,197 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Medical Diagnosis Support System</title>
+  <title>Medical diagnosis support</title>
+  <meta name="description" content="Five expert modules share one blackboard to suggest possible diagnoses. A SENG315 Group 4 project.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <h1>Medical Diagnosis Support System</h1>
-    <p>SENG315 Group 4 · Blackboard architecture. An educational project, not medical advice.</p>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <nav class="nav" aria-label="Main">
+      <a href="#/overview" class="brand">Group 4 <span>Diagnosis support</span></a>
+      <a href="#/overview" class="link" data-view="overview">Overview</a>
+      <a href="#/patient" class="link" data-view="patient">Patient</a>
+      <a href="#/diagnosis" class="link" data-view="diagnosis">Diagnosis</a>
+    </nav>
   </header>
 
-  <main>
-    <form id="patient-form" novalidate>
-      <h2>Patient</h2>
+  <main id="main">
+    <!-- ===== Overview ===== -->
+    <section class="view overview" data-view="overview" aria-labelledby="h-overview">
+      <!-- Dark band styled like a bedside monitor -->
+      <div class="band monitor-band">
+        <div class="sweep" aria-hidden="true"></div>
+        <div class="inner hero">
+          <div class="hero-copy">
+            <h1 id="h-overview" tabindex="-1">Five experts.<br>One shared blackboard.</h1>
+            <p class="lead">Enter a patient's symptoms, vital signs and lab results. Five expert modules
+              read a shared blackboard, add what they know, and the controller combines their opinions
+              into a ranked list of possible diagnoses.</p>
+            <div class="actions">
+              <a href="#/patient" class="btn">Enter a patient</a>
+              <a href="#how" class="btn ghost-dark">How it works</a>
+            </div>
+          </div>
 
-      <fieldset>
-        <legend>Basic information</legend>
-        <div id="basic-fields" class="grid"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Symptoms</legend>
-        <div id="symptom-list" class="choices"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Vital signs</legend>
-        <div id="vital-fields" class="grid"></div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Lab results</legend>
-        <div id="lab-fields" class="grid"></div>
-      </fieldset>
-
-      <details>
-        <summary>More details (optional)</summary>
-        <div id="other-fields" class="grid"></div>
-        <p class="field-label">Medical history</p>
-        <div id="history-list" class="choices"></div>
-      </details>
-
-      <ul id="form-errors" class="form-errors" hidden></ul>
-
-      <div class="buttons">
-        <button type="submit">Run diagnosis</button>
-        <button type="button" id="step-button" class="secondary">Step</button>
-        <button type="button" id="reset-button" class="secondary">Reset</button>
+          <aside class="readout" aria-label="Example patient">
+            <p class="readout-title">Example patient · male, 58</p>
+            <dl class="vitals">
+              <div class="hr"><dt>Heart rate</dt><dd><span id="demo-hr">112</span><small>bpm</small></dd></div>
+              <div class="spo2"><dt>SpO₂</dt><dd>94<small>%</small></dd></div>
+              <div><dt>Temperature</dt><dd>39.2<small>°C</small></dd></div>
+              <div><dt>Troponin</dt><dd>80<small>ng/L</small></dd></div>
+            </dl>
+            <p class="readout-title">Combined result</p>
+            <ul class="mini-results">
+              <li><span>Heart attack</span><b>80%</b><i style="--w: 80%"></i></li>
+              <li><span>Pneumonia</span><b>40%</b><i style="--w: 40%"></i></li>
+            </ul>
+          </aside>
+        </div>
       </div>
-    </form>
 
-    <section class="output">
-      <h2>Diagnosis</h2>
-      <p id="status" class="status"></p>
+      <!-- A replay of a real run (src/ui/demo.js) -->
+      <div class="band" id="how">
+        <div class="inner split">
+          <div>
+            <h2 class="band-title">How a diagnosis is made</h2>
+            <ol class="flow">
+              <li><strong>The patient is written to the blackboard.</strong> The data is checked first; wrong values are refused.</li>
+              <li><strong>The controller gives each expert a turn.</strong> An expert that has something to add writes a finding or a possible diagnosis.</li>
+              <li><strong>Rounds repeat until nothing changes.</strong> A new finding can make another expert more confident.</li>
+              <li><strong>Opinions are combined.</strong> Experts that agree raise the confidence of a diagnosis.</li>
+            </ol>
+          </div>
 
-      <h3>Results</h3>
-      <ol id="results" class="results"></ol>
+          <figure class="demo">
+            <div class="demo-top">
+              <p class="turn" id="demo-turn">Round 1</p>
+              <ul class="tray" id="demo-experts">
+                <li>Cardiology</li><li>Respiratory</li><li>Neurology</li><li>Infection</li><li>Lab Analysis</li>
+              </ul>
+            </div>
+            <div class="board">
+              <p class="board-label">Blackboard</p>
+              <p class="board-patient">Male, 58 · chest pain, sweating, fever, cough · troponin 80 ng/L</p>
+              <div class="columns">
+                <div>
+                  <p class="col-head">Findings</p>
+                  <ul id="demo-findings" class="board-list"></ul>
+                </div>
+                <div>
+                  <p class="col-head">Possible diagnoses</p>
+                  <ul id="demo-hypotheses" class="board-list"></ul>
+                </div>
+              </div>
+            </div>
+            <figcaption>Replay of a real run. Experts never call each other; they only read and write the board.</figcaption>
+          </figure>
+        </div>
+      </div>
 
-      <h3>Expert activity</h3>
-      <ol id="log" class="log"></ol>
+    </section>
+
+    <!-- ===== Patient ===== -->
+    <section class="view" data-view="patient" aria-labelledby="h-patient" hidden>
+      <div class="head">
+        <h1 id="h-patient" tabindex="-1">Patient</h1>
+        <p>Four short steps. Values outside the allowed range are marked in red.</p>
+      </div>
+
+      <div class="layout">
+        <form id="patient-form" class="panel wizard" novalidate>
+          <!-- One step is shown at a time. The progress bar shows where you are. -->
+          <ol class="progress" aria-label="Form steps">
+            <li><button type="button" data-go="basic">Basics</button></li>
+            <li><button type="button" data-go="symptoms">Symptoms</button></li>
+            <li><button type="button" data-go="vitals">Vital signs</button></li>
+            <li><button type="button" data-go="labs">Lab results</button></li>
+          </ol>
+
+          <div class="stage">
+            <fieldset class="step" data-step="basic">
+              <legend>Who is the patient?</legend>
+              <div id="basic-fields" class="grid"></div>
+            </fieldset>
+
+            <fieldset class="step" data-step="symptoms" hidden>
+              <legend>What are the symptoms?</legend>
+              <div id="symptom-list" class="chips"></div>
+            </fieldset>
+
+            <fieldset class="step" data-step="vitals" hidden>
+              <legend>Vital signs</legend>
+              <div id="vital-fields" class="grid"></div>
+            </fieldset>
+
+            <div class="step" data-step="labs" hidden>
+              <fieldset>
+                <legend>Lab results</legend>
+                <div id="lab-fields" class="grid"></div>
+              </fieldset>
+              <details>
+                <summary>More details (optional)</summary>
+                <div id="other-fields" class="grid"></div>
+                <p class="legend">Medical history</p>
+                <div id="history-list" class="chips"></div>
+              </details>
+            </div>
+          </div>
+
+          <ul id="form-errors" class="alert" hidden></ul>
+
+          <div class="actions wizard-nav">
+            <button type="button" id="back-button" class="btn ghost">Back</button>
+            <button type="button" id="next-button" class="btn">Next</button>
+            <button type="submit" id="run-button" class="btn">Run diagnosis</button>
+            <button type="button" id="step-start" class="btn ghost">Step by step</button>
+            <button type="button" id="reset-button" class="text-btn">Start over</button>
+          </div>
+        </form>
+
+        <aside class="panel summary" aria-live="polite">
+          <h2>Summary</h2>
+          <ul id="summary" class="facts"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== Diagnosis ===== -->
+    <section class="view" data-view="diagnosis" aria-labelledby="h-diagnosis" hidden>
+      <div class="head">
+        <h1 id="h-diagnosis" tabindex="-1">Diagnosis</h1>
+        <p id="status" class="status" aria-live="polite"></p>
+      </div>
+
+      <div class="actions toolbar">
+        <button type="button" id="step-button" class="btn">Next step</button>
+        <button type="button" id="run-rest" class="btn ghost">Run to the end</button>
+        <a href="#/patient" class="btn ghost">Edit patient</a>
+      </div>
+
+      <div class="layout even">
+        <div class="panel">
+          <h2>Possible diagnoses</h2>
+          <ol id="results" class="results"></ol>
+        </div>
+        <div class="panel">
+          <h2>Expert activity</h2>
+          <ol id="log" class="log"></ol>
+        </div>
+      </div>
     </section>
   </main>
+
+  <footer class="foot">
+    <span>SENG315 Group 4 · Medical diagnosis support system</span>
+    <span>An educational project. It does not give medical advice.</span>
+  </footer>
 
   <script type="module" src="src/main.js"></script>
 </body>

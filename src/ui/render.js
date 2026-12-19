@@ -1,4 +1,4 @@
-// Draws the right-hand side of the page (P3): status, expert log and results.
+// Draws the Diagnosis page (P3): status, expert log and results.
 // It only reads from the Controller and the Blackboard, it never changes them.
 import { prettyName } from './form.js';
 
@@ -18,11 +18,14 @@ export function render(view, controller, blackboard) {
 function renderStatus(target, controller, blackboard) {
   const { round, finished, stopReason } = controller.getStatus();
   if (!blackboard.getPatient()) {
-    target.textContent = 'Enter the patient data, then press Run diagnosis or Step.';
+    target.dataset.state = 'idle';
+    target.textContent = 'No patient yet. Enter the data on the Patient page first.';
   } else if (finished) {
+    target.dataset.state = 'done';
     target.textContent = `Finished in round ${round}: ${STOP_REASONS[stopReason]}.`;
   } else {
-    target.textContent = `Round ${round}, step ${controller.getLog().length}. Press Step to continue.`;
+    target.dataset.state = 'running';
+    target.textContent = `Round ${round}, step ${controller.getLog().length}. Press Next step to continue.`;
   }
 }
 
@@ -60,20 +63,28 @@ function renderResults(target, results) {
     return;
   }
   target.replaceChildren(...results.map((result) => {
-    const item = element('li', 'result');
+    const item = element('li', `result ${confidenceLevel(result.confidence)}`);
+    const track = element('span', 'bar-track');
     const bar = element('span', 'bar');
     bar.style.width = percent(result.confidence);
+    track.append(bar);
     item.append(
       element('span', 'result-name', prettyName(result.diagnosis)),
       element('span', 'result-value', percent(result.confidence)),
-      element('span', 'bar-track'),
+      track,
       element('small', 'result-sources', result.supporters
         .map((s) => `${s.source} ${percent(s.confidence)}: ${s.reason}`)
         .join(' · ')),
     );
-    item.querySelector('.bar-track').append(bar);
     return item;
   }));
+}
+
+// Only for the colour of the bar; the Controller decides nothing based on it.
+function confidenceLevel(value) {
+  if (value >= 0.7) return 'high';
+  if (value >= 0.4) return 'medium';
+  return 'low';
 }
 
 function percent(value) {

@@ -72,7 +72,7 @@ function sexField() {
   wrapper.dataset.field = 'sex';
   wrapper.append(element('legend', 'field-label', 'Sex'));
   for (const sex of SEXES) {
-    const option = element('label', 'choice');
+    const option = element('label', 'chip');
     const radio = element('input');
     radio.type = 'radio';
     radio.name = 'sex';
@@ -85,7 +85,7 @@ function sexField() {
 }
 
 function checkbox(group, id) {
-  const option = element('label', 'choice');
+  const option = element('label', 'chip');
   const input = element('input');
   input.type = 'checkbox';
   input.value = id;
@@ -143,6 +143,43 @@ export function fillPatientForm(form, patient) {
       input.checked = (patient[group] ?? []).includes(input.value);
     });
   }
+}
+
+// ---------- live summary ----------
+
+let shownKeys = new Set(); // facts already in the summary, so only new ones animate in
+
+// Lists everything entered so far, in the order the form asks for it.
+export function renderSummary(form, target) {
+  const patient = readPatientForm(form);
+  const facts = [];
+  const add = (key, label, value) => facts.push({ key, label, value });
+  const measured = (key, value) => {
+    const [label, unit] = NUMBER_FIELDS[key];
+    add(key, label, Number.isNaN(value) ? 'not a number' : `${value} ${unit}`);
+  };
+
+  if (patient.age !== null) measured('age', patient.age);
+  if (patient.sex) add('sex', 'Sex', prettyName(patient.sex));
+  if (patient.symptoms.length) add('symptoms', 'Symptoms', patient.symptoms.map(prettyName).join(', '));
+  for (const group of [patient.vitals, patient.labs]) {
+    for (const [key, value] of Object.entries(group)) if (value !== null) measured(key, value);
+  }
+  for (const key of ['symptomDays', 'heightCm', 'weightKg']) {
+    if (patient[key] !== null) measured(key, patient[key]);
+  }
+  if (patient.history.length) add('history', 'History', patient.history.map(prettyName).join(', '));
+
+  if (facts.length === 0) {
+    target.replaceChildren(element('li', 'empty', 'Nothing entered yet.'));
+  } else {
+    target.replaceChildren(...facts.map(({ key, label, value }) => {
+      const item = element('li', shownKeys.has(key) ? '' : 'new');
+      item.append(element('span', '', label), element('strong', '', value));
+      return item;
+    }));
+  }
+  shownKeys = new Set(facts.map((fact) => fact.key));
 }
 
 // ---------- showing errors ----------
