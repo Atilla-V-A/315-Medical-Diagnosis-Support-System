@@ -21,7 +21,8 @@ flowchart LR
     C -->|setPatient, complete| BB[("Blackboard (P1)")]
     C -->|canContribute, contribute| E["Experts (P2)"]
     E <-->|read data, write findings and hypotheses| BB
-    BB -->|change events| UI
+    BB -->|change events| C
+    C -->|log, results, status| UI
 ```
 
 **Main rule:** experts never call each other. They only communicate through the blackboard.
