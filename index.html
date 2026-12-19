@@ -7,7 +7,63 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Medical Diagnosis Support System</h1>
+  <header>
+    <h1>Medical Diagnosis Support System</h1>
+    <p>SENG315 Group 4 · Blackboard architecture. An educational project, not medical advice.</p>
+  </header>
+
+  <main>
+    <form id="patient-form" novalidate>
+      <h2>Patient</h2>
+
+      <fieldset>
+        <legend>Basic information</legend>
+        <div id="basic-fields" class="grid"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Symptoms</legend>
+        <div id="symptom-list" class="choices"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Vital signs</legend>
+        <div id="vital-fields" class="grid"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lab results</legend>
+        <div id="lab-fields" class="grid"></div>
+      </fieldset>
+
+      <details>
+        <summary>More details (optional)</summary>
+        <div id="other-fields" class="grid"></div>
+        <p class="field-label">Medical history</p>
+        <div id="history-list" class="choices"></div>
+      </details>
+
+      <ul id="form-errors" class="form-errors" hidden></ul>
+
+      <div class="buttons">
+        <button type="submit">Run diagnosis</button>
+        <button type="button" id="step-button" class="secondary">Step</button>
+        <button type="button" id="reset-button" class="secondary">Reset</button>
+      </div>
+    </form>
+
+    <section class="output">
+      <h2>Diagnosis</h2>
+      <p id="status" class="status"></p>
+
+      <h3>Results</h3>
+      <ol id="results" class="results"></ol>
+
+      <h3>Expert activity</h3>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

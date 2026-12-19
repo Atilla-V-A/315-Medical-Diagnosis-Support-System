@@ -1,1 +1,282 @@
 /* Page styles (P3) */
+:root {
+  --text: #1f2933;
+  --muted: #616e7c;
+  --line: #d9e2ec;
+  --background: #f5f7fa;
+  --card: #ffffff;
+  --accent: #2563eb;
+  --error: #c62828;
+  --error-background: #fdecea;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+body {
+  margin: 0;
+  line-height: 1.45;
+}
+
+header {
+  padding: 1.25rem 1.5rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+header p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  align-items: start;
+}
+
+form,
+.output {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.output {
+  position: sticky;
+  top: 1rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+fieldset {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- fields ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+fieldset.field {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+fieldset.field legend {
+  font-weight: normal;
+  margin-bottom: 0.25rem;
+}
+
+input[type="number"] {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+input[type="number"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.25rem 0.75rem;
+}
+
+.choice {
+  cursor: pointer;
+}
+
+details {
+  margin-bottom: 1rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+/* ---------- errors ---------- */
+
+.error {
+  color: var(--error);
+  font-size: 0.8rem;
+}
+
+.error:empty {
+  display: none;
+}
+
+fieldset.field .error {
+  flex-basis: 100%;
+}
+
+.invalid input[type="number"] {
+  border-color: var(--error);
+  background: var(--error-background);
+}
+
+.form-errors {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 2rem;
+  color: var(--error);
+  background: var(--error-background);
+  border-radius: 6px;
+}
+
+/* ---------- buttons ---------- */
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+button {
+  font: inherit;
+  padding: 0.55rem 1.1rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--card);
+  color: var(--accent);
+}
+
+button:hover {
+  filter: brightness(0.95);
+}
+
+/* ---------- output ---------- */
+
+.status {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--background);
+  border-radius: 6px;
+}
+
+.results,
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.result-name {
+  font-weight: 600;
+}
+
+.result-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.result-sources {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.log-round {
+  color: var(--muted);
+  min-width: 4.5rem;
+}
+
+.log-error {
+  color: var(--error);
+}
+
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+
+  .output {
+    position: static;
+  }
+}
